@@ -228,6 +228,48 @@
   .anchor-nav a:active{ background:var(--blue-bg); color:var(--blue); }
   html.js-ready .anchor-nav{ display:none; }
   .slide{ scroll-margin-top:14px; }
+  /* ===== 카톡 데모 팝업 ===== */
+  .demo-open-btn{
+    display:inline-flex; align-items:center; gap:7px; margin-top:14px;
+    font-size:14px; font-weight:700; color:#3a2f00; background:var(--yellow);
+    border:none; border-radius:12px; padding:11px 18px; cursor:pointer;
+    box-shadow:0 3px 10px rgba(0,0,0,.10);
+  }
+  .demo-open-btn:active{ transform:scale(.97); }
+  .demo-overlay{
+    position:fixed; inset:0; background:rgba(31,43,56,.55); z-index:100;
+    display:none; align-items:flex-start; justify-content:center;
+    padding:20px 12px; overflow-y:auto;
+  }
+  .demo-overlay.open{ display:flex; }
+  .demo-panel{
+    background:#f1efe8; border-radius:16px; padding:1rem 1rem 1.1rem;
+    max-width:380px; width:100%; position:relative;
+    box-shadow:0 18px 50px rgba(0,0,0,.25);
+  }
+  .demo-close{
+    position:absolute; top:10px; right:12px; border:none; background:none;
+    font-size:22px; color:#888; cursor:pointer; line-height:1; padding:4px;
+  }
+  #demo-tabs{ display:flex; gap:5px; margin-bottom:12px; margin-top:4px; }
+  .demo-tab{
+    flex:1; font-size:13px; padding:8px 2px; border-radius:999px;
+    background:#fff; border:0.5px solid rgba(0,0,0,0.2); color:#555;
+    white-space:nowrap; cursor:pointer; font-family:var(--font);
+  }
+  .demo-tab.active{ background:#e6f1fb; color:#185fa5; border-color:#378add; font-weight:500; }
+  .demo-toggle{
+    flex:1; font-size:14px; padding:9px 0; border-radius:8px;
+    background:#fff; border:0.5px solid rgba(0,0,0,0.2); color:#555;
+    cursor:pointer; font-family:var(--font);
+  }
+  .demo-toggle.on-bad{ background:#fcebeb; color:#a32d2d; border-color:#e24b4a; font-weight:500; }
+  .demo-toggle.on-good{ background:#e3f6ee; color:#0f6e56; border-color:#1d9e75; font-weight:500; }
+  #demo-replay{
+    font-size:13px; padding:8px 16px; border-radius:8px;
+    background:#fff; border:0.5px solid rgba(0,0,0,0.2); color:#555;
+    cursor:pointer; font-family:var(--font);
+  }
 </style>
 </head>
 <body>
@@ -324,6 +366,7 @@
           </div>
         </div>
         <p class="caption-line">말투가 안 보이는 글일수록, 여지를 남기는 한마디가 관계를 지킵니다.</p>
+        <div style="text-align:center;"><button class="demo-open-btn" onclick="openDemo()">💬 카톡 데모 열기 — 상황별로 보기</button></div>
       </section>
 
       <!-- 5 온라인 -->
@@ -412,6 +455,7 @@
             <li>5조 — 단톡방에 밤늦게 공지하기</li>
           </ul>
         </div>
+        <div style="text-align:center;"><button class="demo-open-btn" onclick="openDemo()">💬 카톡 데모 열기 — 모범답안 공개</button></div>
       </section>
 
       <!-- 11 마무리 + 십계명 -->
@@ -595,5 +639,264 @@
   go(0);
 })();
 </script>
+<!-- ===== 카톡 데모 팝업 ===== -->
+<div class="demo-overlay" id="demoOverlay">
+  <div class="demo-panel">
+    <button class="demo-close" onclick="closeDemo()">✕</button>
+
+    <div style="display:flex; align-items:center; gap:9px; margin:2px 26px 14px 2px;">
+      <div style="width:34px; height:34px; border-radius:11px; background:#fae100; display:flex; align-items:center; justify-content:center; font-size:19px;">💬</div>
+      <div>
+        <div style="font-size:17px; font-weight:500; color:#222; line-height:1.2;">카톡 데모</div>
+        <div style="font-size:12px; color:#777; line-height:1.3;">상황별 · 나쁜 예 vs 좋은 예</div>
+      </div>
+    </div>
+
+    <div id="demo-tabs"></div>
+
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <button id="demo-btn-bad" class="demo-toggle">나쁜 예</button>
+      <button id="demo-btn-good" class="demo-toggle">좋은 예</button>
+    </div>
+
+    <div style="background:#9bbbd4; border-radius:12px; overflow:hidden; border:0.5px solid rgba(0,0,0,0.12);">
+      <div style="background:rgba(255,255,255,0.35); padding:10px 14px; display:flex; align-items:center; gap:8px; border-bottom:0.5px solid rgba(0,0,0,0.08);">
+        <div style="width:32px; height:32px; border-radius:10px; background:#5a7a99; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px;">👤</div>
+        <div>
+          <div id="demo-peer-name" style="font-size:14px; font-weight:500; color:#1a2733;"></div>
+          <div id="demo-peer-role" style="font-size:11px; color:#3a4a57;"></div>
+        </div>
+      </div>
+      <div id="demo-chat" style="padding:14px 12px; min-height:280px; display:flex; flex-direction:column; gap:4px;"></div>
+    </div>
+
+    <div style="display:flex; justify-content:center; margin-top:12px;">
+      <button id="demo-replay"><span style="margin-right:5px;">🔄</span>다시보기</button>
+    </div>
+
+    <div id="demo-caption" style="margin-top:12px; padding:10px 12px; border-radius:8px; font-size:13px; line-height:1.6;"></div>
+  </div>
+</div>
+
+<script>
+/* ===== 카톡 데모 (팝업) ===== */
+(function(){
+  var topics = [
+    {
+      label: "불참",
+      peerName: "박여진교사님",
+      peerRole: "학생회 담당",
+      bad: {
+        caption: "인사도 없고, 내가 누군지도 안 밝히고, 용건만 툭. <br>게다가 답할 여지가 없어서 교사님이 곤란해집니다.",
+        msgs: [
+          {who:"me",   t:"오늘 못가요"},
+          {who:"them", t:"어 그래 무슨 일 있니?"},
+          {who:"me",   t:"그냥요"}
+        ]
+      },
+      good: {
+        caption: "인사 → 누군지 → 상황 → '어떻게 하면 좋을까요?'로 <br>여지를 남김. 통보가 아니라 같이 풀려는 태도.",
+        msgs: [
+          {who:"me",   t:"교사님 안녕하세요! 학생회 민준이에요 🙂"},
+          {who:"me",   t:"오늘 갑자기 집안일이 생겨서 모임 참석이 어려울 것 같은데 어떻게 하면 좋을까요??ㅜㅜ"},
+          {who:"them", t:"그렇구나, (상황별 대답)"},
+          {who:"me",   t:"혹시 다음에도 빠지게 되면 미리 연락 드리겠습니다"},
+          {who:"them", t:"그랭, 알려줘서 고마워"}
+        ]
+      }
+    },
+    {
+      label: "부탁",
+      peerName: "박여진교사님",
+      peerRole: "학생회 담당",
+      bad: {
+        caption: "부탁인데 명령처럼 툭. <br>급한지 언제까진지도 없어서 받는 사람이 부담스러워요.",
+        msgs: [
+          {who:"me",   t:"악보 빨리요"},
+          {who:"them", t:"어떤 악보 말하는 거니?"},
+          {who:"me",   t:"지난주꺼요"}
+        ]
+      },
+      good: {
+        caption: "인사 → 무엇을 → 언제까지 → 감사. <br>부탁은 '해주시면 감사하다'는 마음이 보여야 해요.",
+        msgs: [
+          {who:"me",   t:"교사님 안녕하세요! 민준이에요 🙂"},
+          {who:"me",   t:"혹시 지난주에 한 찬양 악보 보내주실 수 있을까요?"},
+          {who:"me",   t:"급하진 않은데 이번 주 안에만 받으면 좋을 것 같아요!"},
+          {who:"them", t:"그래~ 이따 정리해서 보내줄게"},
+          {who:"me",   t:"감사합니다 🙏 덕분에 연습 잘할게요!"}
+        ]
+      }
+    },
+    {
+      label: "단톡",
+      peerName: "학생회 단톡방",
+      peerRole: "멤버 23명",
+      bad: {
+        caption: "새벽에 한 줄씩 도배. <br>단톡방은 다 같이 쓰는 공간 — 자는 사람 알림이 계속 울려요.",
+        msgs: [
+          {who:"me",   t:"얘들아"},
+          {who:"me",   t:"자?"},
+          {who:"me",   t:"ㅋㅋㅋ"},
+          {who:"me",   t:"아 맞다"},
+          {who:"me",   t:"내일 몇 시였지"},
+          {who:"them", t:"(새벽 2시... 알림 그만 😴)"}
+        ]
+      },
+      good: {
+        caption: "할 말은 모아서 한 번에, 시간도 배려. <br>꼭 밤에 보낼 땐 '늦게 미안' 한마디면 충분해요.",
+        msgs: [
+          {who:"me",   t:"얘들아 안녕! 내일 모임 관련해서 정리해서 보낼게 🙂"},
+          {who:"me",   t:"내일 오후 2시 본당, 각자 성경책 챙겨오기! 늦은 시간 알림 미안 🙏"},
+          {who:"them", t:"오 정리 고마워 👍"},
+          {who:"them", t:"한 번에 보내주니 보기 편하다"}
+        ]
+      }
+    },
+    {
+      label: "읽씹",
+      peerName: "박여진교사님",
+      peerRole: "학생회 담당",
+      bad: {
+        caption: "읽고도 며칠째 무응답. <br>답을 당장 못 해도, 아무 신호가 없으면 상대는 답답해져요.",
+        msgs: [
+          {who:"them", t:"민준아 이번 주 간식 담당 가능하니?"},
+          {who:"me",   t:"(읽음)"},
+          {who:"them", t:"...혹시 봤어?"},
+          {who:"me",   t:"(3일째 무응답)"}
+        ]
+      },
+      good: {
+        caption: "지금 답 못 해도 '확인했고 언제 답할게'만 주면 OK. <br>읽었다는 신호를 주는 게 예절이에요.",
+        msgs: [
+          {who:"them", t:"민준아 이번 주 간식 담당 가능하니?"},
+          {who:"me",   t:"교사님 확인했어요! 지금 학원이라 이따 집 가서 확실히 답드릴게요 🙂"},
+          {who:"them", t:"그래 천천히 봐도 돼~"},
+          {who:"me",   t:"저녁에 부모님께 여쭤보고 8시쯤 답드릴게요!"}
+        ]
+      }
+    },
+    {
+      label: "거절",
+      peerName: "박여진교사님",
+      peerRole: "학생회 담당",
+      bad: {
+        caption: "이유도 없이 '안가요' 한마디. <br>거절은 맞지만, 차갑게 닫아버리면 관계가 상해요.",
+        msgs: [
+          {who:"them", t:"민준아 이번 수련회 같이 갈래?"},
+          {who:"me",   t:"안가요"},
+          {who:"them", t:"아 그래... 알겠어"}
+        ]
+      },
+      good: {
+        caption: "거절도 '미안 + 이유 + 다음 기약'으로. <br>여지를 남기면 거절이어도 따뜻하게 전해져요.",
+        msgs: [
+          {who:"them", t:"민준아 이번 수련회 같이 갈래?"},
+          {who:"me",   t:"앗 가고 싶은데 그 주에 가족 여행이 잡혀 있어서 어려울 것 같아요 ㅠㅠ"},
+          {who:"me",   t:"불러주셔서 감사해요! 다음엔 꼭 같이 갈게요 🙂"},
+          {who:"them", t:"그렇구나~ 다음에 꼭 같이 가자!"}
+        ]
+      }
+    }
+  ];
+
+  var overlay = document.getElementById('demoOverlay');
+  var tabsEl = document.getElementById('demo-tabs');
+  var chat = document.getElementById('demo-chat');
+  var caption = document.getElementById('demo-caption');
+  var peerNameEl = document.getElementById('demo-peer-name');
+  var peerRoleEl = document.getElementById('demo-peer-role');
+  var btnBad = document.getElementById('demo-btn-bad');
+  var btnGood = document.getElementById('demo-btn-good');
+  var current = 0;
+  var mode = 'bad';
+  var timers = [];
+
+  topics.forEach(function(tp, i){
+    var b = document.createElement('button');
+    b.className = 'demo-tab' + (i===0 ? ' active' : '');
+    b.textContent = tp.label;
+    b.onclick = function(){
+      current = i;
+      Array.prototype.forEach.call(tabsEl.children, function(c){ c.classList.remove('active'); });
+      b.classList.add('active');
+      play();
+    };
+    tabsEl.appendChild(b);
+  });
+
+  function syncToggle(){
+    btnBad.className  = 'demo-toggle' + (mode==='bad'  ? ' on-bad'  : '');
+    btnGood.className = 'demo-toggle' + (mode==='good' ? ' on-good' : '');
+  }
+
+  function bubble(m){
+    var wrap = document.createElement('div');
+    wrap.style.display='flex';
+    wrap.style.justifyContent = m.who==='me' ? 'flex-end' : 'flex-start';
+    wrap.style.opacity='0';
+    wrap.style.transform='translateY(6px)';
+    wrap.style.transition='opacity .25s ease, transform .25s ease';
+    var b = document.createElement('div');
+    b.textContent = m.t;
+    b.style.maxWidth='78%';
+    b.style.padding='8px 11px';
+    b.style.fontSize='13.5px';
+    b.style.lineHeight='1.45';
+    b.style.borderRadius='14px';
+    if(m.who==='me'){
+      b.style.background='#fae100'; b.style.color='#1a1a1a'; b.style.borderTopRightRadius='4px';
+    } else {
+      b.style.background='#ffffff'; b.style.color='#1a1a1a'; b.style.borderTopLeftRadius='4px';
+    }
+    wrap.appendChild(b);
+    return wrap;
+  }
+
+  function play(){
+    timers.forEach(clearTimeout); timers=[];
+    syncToggle();
+    var tp = topics[current];
+    var s = tp[mode];
+    peerNameEl.textContent = tp.peerName;
+    peerRoleEl.textContent = tp.peerRole;
+    chat.innerHTML='';
+    caption.innerHTML='';
+    caption.style.cssText='margin-top:12px; padding:10px 12px; border-radius:8px; font-size:13px; line-height:1.6;';
+    var delay=300;
+    s.msgs.forEach(function(m){
+      var el = bubble(m);
+      chat.appendChild(el);
+      var d = delay;
+      timers.push(setTimeout(function(){ el.style.opacity='1'; el.style.transform='translateY(0)'; }, d));
+      delay += (m.t.length>18?1100:850);
+    });
+    var capStyle = (mode==='bad')
+      ? "background:#fcebeb; color:#a32d2d;"
+      : "background:#e3f6ee; color:#0f6e56;";
+    timers.push(setTimeout(function(){
+      caption.style.cssText='margin-top:12px; padding:10px 12px; border-radius:8px; font-size:13px; line-height:1.6;'+capStyle;
+      caption.innerHTML = s.caption;
+    }, delay+150));
+  }
+
+  btnBad.onclick  = function(){ mode='bad';  play(); };
+  btnGood.onclick = function(){ mode='good'; play(); };
+  document.getElementById('demo-replay').onclick = function(){ play(); };
+
+  window.openDemo = function(){
+    overlay.classList.add('open');
+    play();
+  };
+  window.closeDemo = function(){
+    timers.forEach(clearTimeout); timers=[];
+    overlay.classList.remove('open');
+  };
+  overlay.addEventListener('click', function(e){
+    if(e.target === overlay) window.closeDemo();
+  });
+})();
+</script>
+
 </body>
 </html>
