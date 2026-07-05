@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>통신예절 수업 슬라이드</title>
+<style>
+  :root{
+    --navy:#1f2b38; --ink:#2a3542; --gray:#6d7885;
+    --blue:#2E75B6; --blue-bg:#e8f1fa;
+    --card:#ffffff; --line:rgba(31,43,56,0.10); --paper:#faf7f0;
+    --red:#b23b3b; --red-bg:#fcebeb;
+    --green:#157a5d; --green-bg:#e3f6ee;
+    --yellow:#fae100;
+    --accent:#1f2b38; --accent-bg:#eef1f4; --glow:rgba(31,43,56,.14);
+    --font:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    font-family:var(--font);
+    background:
+      radial-gradient(circle at 15% 0%, #fff8ea 0%, transparent 45%),
+      linear-gradient(160deg,#faf7f0,#efe9dd);
+    color:var(--ink);
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:18px; min-height:100vh;
+  }
+  html.js-ready body{ align-items:center; }
+  .deck{ width:100%; max-width:760px; transition:max-width .3s ease; }
+  button{ font-family:var(--font); }
+  button:focus-visible, .dot:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
+
+  /* ===== 상단 바 ===== */
+  .topbar{ display:flex; align-items:center; gap:10px; margin-bottom:12px; padding:0 4px; }
+  .brand{ font-size:13px; font-weight:700; color:var(--navy); letter-spacing:.3px; white-space:nowrap; }
+  .progress{ flex:1; height:5px; background:rgba(31,43,56,.10); border-radius:99px; overflow:hidden; }
+  .progress > i{ display:block; height:100%; width:0; background:var(--blue); border-radius:99px; transition:width .35s ease; }
+  .counter{ font-size:12px; color:var(--gray); min-width:38px; text-align:right; }
+  .icon-btn{ flex:none; border:1px solid var(--line); background:#fff; color:var(--navy);
+    font-size:13px; padding:6px 10px; border-radius:9px; cursor:pointer; white-space:nowrap; }
+  .icon-btn:hover{ background:#f5f2ea; }
+
+  /* ===== 무대 ===== */
+  .stage{
+    position:relative;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:20px;
+    box-shadow:0 14px 34px rgba(30,40,55,0.10);
+    min-height:64vh;
+    overflow:hidden;
+  }
+  .stage::before{
+    content:""; position:absolute; top:-45%; right:-15%; width:65%; height:65%;
+    background:radial-gradient(circle, var(--glow), transparent 70%);
+    pointer-events:none; transition:background .4s ease;
+  }
+  .stage-inner{ position:absolute; inset:0; }
+
+  @media (prefers-reduced-motion: reduce){
+    html.js-ready .slide{ transition:opacity .2s ease; transform:none !important; }
+  }
+
+  .eyebrow{ display:inline-block; font-size:12.5px; font-weight:700; color:var(--accent);
+    background:var(--accent-bg); padding:4px 12px; border-radius:99px; margin-bottom:14px; letter-spacing:.2px; }
+  h1{ font-size:32px; margin:0 0 8px; color:var(--navy); line-height:1.25; font-weight:800; letter-spacing:-.3px; }
+  h2{ font-size:24px; margin:0 0 16px; color:var(--navy); line-height:1.32; font-weight:800; letter-spacing:-.2px; }
+  p.lead{ font-size:15px; color:var(--gray); line-height:1.65; margin:0 0 6px; }
+
+  /* ===== 체크리스트 ===== */
+  .check{ list-style:none; padding:0; margin:6px 0 0; }
+  .check li{ display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-bottom:1px dashed var(--line); font-size:15.5px; line-height:1.5; }
+  .check li:last-child{ border-bottom:0; }
+  .check li::before{ content:"✓"; flex:none; width:24px; height:24px; border-radius:7px;
+    background:var(--accent-bg); color:var(--accent); font-size:14px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; margin-top:1px; }
+
+  /* ===== 아젠다 카드 ===== */
+  .agenda{ display:flex; flex-direction:column; gap:12px; margin-top:8px; }
+  .acard{ display:flex; align-items:center; gap:15px; border:1px solid var(--line);
+    border-radius:14px; padding:15px 17px; background:#fcfbf8; cursor:pointer; transition:transform .15s ease, box-shadow .15s ease; }
+  .acard:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(31,43,56,.08); }
+  .acard .emo{ font-size:28px; flex:none; }
+  .acard b{ font-size:16.5px; color:var(--navy); display:block; margin-bottom:2px; }
+  .acard span{ font-size:13px; color:var(--gray); }
+
+  /* ===== 미니 카톡 (문자예절 시그니처 요소) ===== */
+  .minichat-row{ display:flex; gap:12px; margin-top:16px; }
+  .minichat{ flex:1; border-radius:14px; overflow:hidden; border:1px solid var(--line); }
+  .mc-head{ font-size:12px; font-weight:800; padding:7px 10px; }
+  .minichat.bad .mc-head{ background:var(--red-bg); color:var(--red); }
+  .minichat.good .mc-head{ background:var(--green-bg); color:var(--green); }
+  .mc-body{ padding:10px; display:flex; flex-direction:column; gap:6px; background:#a9c4db; min-height:88px; }
+  .bub{ font-size:12px; line-height:1.4; padding:7px 9px; border-radius:12px; max-width:92%; }
+  .bub.me{ align-self:flex-end; background:var(--yellow); color:#1a1a1a; border-top-right-radius:3px; }
+  .bub.them{ align-self:flex-start; background:#fff; color:#1a1a1a; border-top-left-radius:3px; }
+  .caption-line{ margin-top:12px; font-size:13.5px; color:var(--gray); text-align:center; }
+
+  /* ===== 말씀 카드 ===== */
+  .verse{ border-left:5px solid var(--accent); background:var(--accent-bg); border-radius:0 12px 12px 0;
+    padding:13px 16px; margin-top:12px; }
+  .verse .ref{ font-size:12.5px; font-weight:800; color:var(--accent); margin-bottom:4px; }
+  .verse .txt{ font-size:15px; color:var(--ink); line-height:1.55; font-style:italic; }
+
+  /* ===== 활동 카드 ===== */
+  .actbox{ border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-top:14px; background:#fcfbf8; }
+  .actbox h3{ margin:0 0 9px; font-size:15.5px; color:var(--navy); }
+  .actbox ul{ margin:0; padding-left:19px; }
+  .actbox li{ font-size:14.5px; line-height:1.6; margin-bottom:3px; }
+  .safety{ margin-top:16px; background:var(--red-bg); border-radius:12px; padding:13px 16px;
+    font-size:13.5px; line-height:1.55; color:#7a2e2e; }
+  .safety b{ color:var(--red); }
+
+  /* ===== 타이머 진행 순서 ===== */
+  .steps{ list-style:none; margin:6px 0 0; padding:0; }
+  .steps li{ display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px dashed var(--line); }
+  .steps li:last-child{ border-bottom:0; }
+  .steps .num{ flex:none; width:22px; height:22px; border-radius:50%; background:var(--accent-bg); color:var(--accent);
+    font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .steps .stxt{ flex:1; font-size:14px; line-height:1.4; }
+  .timerbtn{ flex:none; border:1px solid var(--line); background:#fff; color:var(--accent);
+    font-size:12.5px; font-weight:700; padding:6px 10px; border-radius:9px; cursor:pointer; min-width:50px; }
+  .timerbtn.running{ background:var(--accent); color:#fff; animation:pulse 1.2s ease-in-out infinite; }
+  .timerbtn.done{ background:var(--green); color:#fff; border-color:var(--green); }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.65;} }
+
+  /* ===== 마무리 / 십계명 ===== */
+  .big-msg{ text-align:center; padding:14px 6px 6px; }
+  .big-msg .emo{ font-size:42px; margin-bottom:10px; }
+  .big-msg .quote{ font-size:24px; font-weight:800; color:var(--navy); line-height:1.4; }
+  .commandments{ margin-top:18px; }
+  .cline{ display:flex; align-items:center; gap:10px; border-bottom:1px dotted rgba(31,43,56,.25); padding:8px 2px; }
+  .cline .cnum{ flex:none; font-weight:800; color:var(--green); font-size:14px; width:20px; }
+  .cline [contenteditable]{ flex:1; font-size:14.5px; outline:none; min-height:20px; color:var(--ink); }
+  .cline [contenteditable]:empty::before{ content:attr(data-ph); color:#a8b0b8; }
+  .cline [contenteditable]:focus{ background:var(--green-bg); border-radius:6px; padding:2px 6px; margin:-2px -6px; }
+  .reset-row{ text-align:right; margin-top:10px; }
+  .reset-row button{ font-size:12px; color:var(--gray); background:none; border:none; cursor:pointer; text-decoration:underline; }
+
+  /* ===== 하단 네비 ===== */
+  .nav{ display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding:0 2px; gap:10px; }
+  .nav button.navbtn{ font-size:15px; border:1px solid var(--line);
+    background:#fff; color:var(--navy); padding:11px 20px; border-radius:12px; cursor:pointer;
+    box-shadow:0 2px 6px rgba(0,0,0,0.04); }
+  .nav button.navbtn:hover{ background:#f5f2ea; }
+  .nav button.navbtn:disabled{ opacity:.35; cursor:default; }
+  .dots{ display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:50%; }
+  .dot{ width:8px; height:8px; border-radius:99px; background:rgba(31,43,56,.18); cursor:pointer; border:none; padding:0; }
+  .dot.on{ background:var(--blue); width:20px; }
+  .hint{ text-align:center; font-size:11.5px; color:var(--gray); margin-top:9px; }
+
+  /* ===== 목차 오버레이 ===== */
+  .toc-overlay{ position:absolute; inset:0; background:rgba(250,247,240,.97);
+    z-index:20; display:none; padding:26px; overflow-y:auto; }
+  .toc-overlay.open{ display:block; }
+  .toc-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .toc-head b{ font-size:17px; color:var(--navy); }
+  .toc-close{ border:none; background:none; font-size:20px; color:var(--gray); cursor:pointer; }
+  .toc-list{ display:flex; flex-direction:column; gap:6px; }
+  .toc-item{ display:flex; align-items:center; gap:12px; text-align:left; border:1px solid var(--line);
+    background:#fff; border-radius:11px; padding:11px 14px; cursor:pointer; font-family:var(--font); }
+  .toc-item:hover{ background:#f5f2ea; }
+  .toc-item .ti-num{ flex:none; font-size:12px; font-weight:800; color:var(--gray); width:20px; }
+  .toc-item .ti-title{ font-size:14.5px; color:var(--navy); font-weight:600; }
+
+  /* ===== 전체화면 모드 ===== */
+  .deck:fullscreen{ max-width:1100px; width:100%; display:flex; flex-direction:column; justify-content:center; height:100%; }
+  .deck:fullscreen .stage{ min-height:80vh; }
+  .deck:fullscreen .slide{ padding:60px 80px; }
+  .deck:fullscreen h1{ font-size:50px; }
+  .deck:fullscreen h2{ font-size:36px; }
+  .deck:fullscreen p.lead{ font-size:19px; }
+  .deck:fullscreen .check li{ font-size:19px; padding:13px 0; }
+  .deck:fullscreen .eyebrow{ font-size:15px; padding:6px 15px; }
+  .deck:fullscreen .verse .txt{ font-size:19px; }
+  .deck:fullscreen .actbox li, .deck:fullscreen .stxt{ font-size:17px; }
+  .deck:fullscreen .big-msg .quote{ font-size:32px; }
+  .deck:fullscreen .cline [contenteditable]{ font-size:17px; }
+
+  @media (max-width:480px){
+    .slide{ padding:24px 20px 20px; }
+    h1{ font-size:26px; }
+    h2{ font-size:20px; }
+    .brand{ display:none; }
+  }
+
+  /* ===== 섹션별 색 토큰 ===== */
+  .stage[data-section="phone"], .slide[data-section="phone"]{ --accent:#2F6FA6; --accent-bg:#E8F1FA; --glow:rgba(47,111,166,.20); }
+  .stage[data-section="text"], .slide[data-section="text"]{ --accent:#a97c14; --accent-bg:#FBF1D9; --glow:rgba(169,124,20,.20); }
+  .stage[data-section="online"], .slide[data-section="online"]{ --accent:#6B4FA0; --accent-bg:#EFEAF7; --glow:rgba(107,79,160,.20); }
+  .stage[data-section="verse"], .slide[data-section="verse"]{ --accent:#8a6a2f; --accent-bg:#F3ECD9; --glow:rgba(138,106,47,.18); }
+  .stage[data-section="activity"], .slide[data-section="activity"]{ --accent:#c1542f; --accent-bg:#FBE9E1; --glow:rgba(193,84,47,.20); }
+  .stage[data-section="closing"], .slide[data-section="closing"]{ --accent:#157a5d; --accent-bg:#E3F6EE; --glow:rgba(21,122,93,.20); }
+
+  /* ===== 자바스크립트 없이도 내용은 보이게 (기본값 = 세로로 쭉 나열) ===== */
+  .topbar .icon-btn, .progress, .counter, .nav, .hint{ visibility:hidden; }
+  .stage{ overflow:visible; }
+  .stage::before{ display:none; }
+  .stage-inner{ position:static; }
+  .slide{
+    position:static; opacity:1; transform:none; pointer-events:auto;
+    padding:30px 30px; border-bottom:1px solid var(--line);
+  }
+  .slide:last-child{ border-bottom:none; }
+
+  /* ===== 자바스크립트가 정상 작동하면 여기서부터 슬라이드 모드로 전환 ===== */
+  html.js-ready .topbar .icon-btn, html.js-ready .progress, html.js-ready .counter,
+  html.js-ready .nav, html.js-ready .hint{ visibility:visible; }
+  html.js-ready .stage{ min-height:64vh; overflow:hidden; }
+  html.js-ready .stage::before{ display:block; }
+  html.js-ready .stage-inner{ position:absolute; inset:0; }
+  html.js-ready .slide{
+    position:absolute; inset:0; padding:32px 32px 26px;
+    opacity:0; transform:translateX(22px); pointer-events:none; border-bottom:none;
+    transition:opacity .4s ease, transform .4s cubic-bezier(.4,0,.2,1);
+    overflow-y:auto;
+  }
+  html.js-ready .slide.offscreen-left{ transform:translateX(-22px); }
+  html.js-ready .slide.offscreen-right{ transform:translateX(22px); }
+  html.js-ready .slide.active{ opacity:1; transform:translateX(0); pointer-events:auto; }
+  /* ===== JS 없이도 되는 앵커 목차 ===== */
+  html{ scroll-behavior:smooth; }
+  .anchor-nav{ display:flex; gap:6px; overflow-x:auto; padding:10px 4px 14px; margin-bottom:2px; }
+  .anchor-nav a{ flex:none; font-size:12.5px; font-weight:600; text-decoration:none;
+    color:var(--navy); background:#fff; border:1px solid var(--line); border-radius:999px;
+    padding:7px 12px; white-space:nowrap; }
+  .anchor-nav a:active{ background:var(--blue-bg); color:var(--blue); }
+  html.js-ready .anchor-nav{ display:none; }
+  .slide{ scroll-margin-top:14px; }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js-ready');</script>
+<div class="deck" id="deck">
+
+  <div class="topbar">
+    <span class="brand">💬 통신예절</span>
+    <span class="progress"><i id="bar"></i></span>
+    <span class="counter" id="counter"></span>
+    <button class="icon-btn" id="tocBtn">☰ 목차</button>
+    <button class="icon-btn" id="fsBtn">⛶ 전체화면</button>
+  </div>
+
+  <nav class="anchor-nav">
+    <a href="#s1">표지</a>
+    <a href="#s2">목차</a>
+    <a href="#s3">📞전화</a>
+    <a href="#s4">💬문자</a>
+    <a href="#s5">🌐온라인</a>
+    <a href="#s6">📖말씀</a>
+    <a href="#s7">활동안내</a>
+    <a href="#s8">⚖️재판</a>
+    <a href="#s9">🔍문제찾기</a>
+    <a href="#s10">🎭상황극</a>
+    <a href="#s11">마무리</a>
+  </nav>
+
+  <div class="stage" id="stage" data-section="cover">
+    <div class="stage-inner" id="stageInner">
+
+      <!-- 1 표지 -->
+      <section class="slide" id="s1" data-section="cover">
+        <span class="eyebrow">All 바른 순천교회 학생회</span>
+        <h1>통신예절</h1>
+        <p class="lead">전화 · 문자 · 온라인, 우리가 매일 하는 소통.<br>그 안에서 어떻게 사람을 대할까?</p>
+        <div class="verse" style="margin-top:26px; border-left-color:var(--navy); background:#eef1f4;">
+          <div style="font-size:24px; margin-bottom:6px;">📱</div>
+          <div style="font-size:18px; font-weight:800; color:var(--navy); font-style:normal; line-height:1.5;">
+            "글로 하는 말도 말이다.<br>화면 너머에도 사람이 있다."
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 오늘 배울 것 -->
+      <section class="slide" id="s2" data-section="cover">
+        <span class="eyebrow">오늘 배울 것</span>
+        <h2>세 가지 통신예절</h2>
+        <div class="agenda">
+          <div class="acard" data-jump="2"><span class="emo">📞</span><div><b>전화예절</b><span>인사 · 통화 가능 여부 · 마무리</span></div></div>
+          <div class="acard" data-jump="3"><span class="emo">💬</span><div><b>문자·메신저 예절</b><span>통보 대신 여지 · 읽씹 금지 · 정중한 부탁</span></div></div>
+          <div class="acard" data-jump="4"><span class="emo">🌐</span><div><b>온라인 예절</b><span>악플 · 개인정보 · AI 사용</span></div></div>
+        </div>
+      </section>
+
+      <!-- 3 전화 -->
+      <section class="slide" id="s3" data-section="phone">
+        <span class="eyebrow">📞 전화예절</span>
+        <h2>전화에도 시작과 끝이 있다</h2>
+        <ul class="check">
+          <li>처음 거는 전화면 먼저 자기소개 — "저 학생회 ○○인데요"</li>
+          <li>용건 전에 통화 가능한지 묻기 — "지금 통화 괜찮으세요?"</li>
+          <li>마무리 인사하고, 상대보다 먼저 끊지 않기</li>
+          <li>부재중은 다시 연락하거나 문자로 용건 남기기</li>
+          <li>늦은 밤·이른 아침엔 전화 대신 문자 먼저</li>
+        </ul>
+      </section>
+
+      <!-- 4 문자 -->
+      <section class="slide" id="s4" data-section="text">
+        <span class="eyebrow">💬 문자·메신저 예절</span>
+        <h2>통보하지 말고, 여지를 남기자</h2>
+        <ul class="check">
+          <li>읽씹·안읽씹 금지 — 답 못 해도 "확인했어요" 신호는 주기</li>
+          <li>부탁은 정중하게: 무엇을 · 언제까지 · 감사 인사</li>
+          <li>남과 한 대화·사진을 다른 곳에 캡처해 옮기지 않기</li>
+        </ul>
+        <div class="minichat-row">
+          <div class="minichat bad">
+            <div class="mc-head">😕 나쁜 예</div>
+            <div class="mc-body">
+              <div class="bub me">오늘 못가요</div>
+              <div class="bub them">무슨 일 있니?</div>
+              <div class="bub me">그냥요</div>
+            </div>
+          </div>
+          <div class="minichat good">
+            <div class="mc-head">🙂 좋은 예</div>
+            <div class="mc-body">
+              <div class="bub me">교사님 안녕하세요! 학생회 민준입니다!</div>
+              <div class="bub me">오늘 갑자기 집안일이 생겨서 모임착석이 어려울 것 같은데 어떻게 하면 좋을까요?</div>
+              <div class="bub them"> ~~ 알려줘서 고마워 😊</div>
+            </div>
+          </div>
+        </div>
+        <p class="caption-line">말투가 안 보이는 글일수록, 여지를 남기는 한마디가 관계를 지킵니다.</p>
+      </section>
+
+      <!-- 5 온라인 -->
+      <section class="slide" id="s5" data-section="online">
+        <span class="eyebrow">🌐 온라인 (게임·SNS·AI)</span>
+        <h2>익명 뒤에 숨지 않기</h2>
+        <ul class="check">
+          <li>게임 중 욕설·비방 금지, 악플 금지</li>
+          <li>익명도 익명이 아님 — 캡처·박제되는 시대</li>
+          <li>개인정보(이름·학교·사진) 함부로 올리지 않기</li>
+          <li>온라인 따돌림·저격도 명백한 학교폭력</li>
+          <li>AI에 실명·개인정보·남의 험담 입력하지 않기</li>
+        </ul>
+      </section>
+
+      <!-- 6 말씀 -->
+      <section class="slide" id="s6" data-section="verse">
+        <span class="eyebrow">📖 말씀으로</span>
+        <h2>말은 사람을 살린다</h2>
+        <div class="verse"><div class="ref">에베소서 4:29 · 전화와 문자</div><div class="txt">"덕을 세우는 말로 듣는 자에게 은혜를 끼치게 하라."</div></div>
+        <div class="verse"><div class="ref">잠언 18:21 · 온라인과 악플</div><div class="txt">"죽고 사는 것이 혀의 힘에 달렸다."</div></div>
+        <div class="verse"><div class="ref">잠언 25:11 · 전체를 관통하며</div><div class="txt">"경우에 합당한 말은 은쟁반에 금사과 같다."</div></div>
+      </section>
+
+      <!-- 7 활동 시작 -->
+      <section class="slide" id="s7" data-section="activity">
+        <span class="eyebrow">🎬 이제 활동</span>
+        <h2>보고 끝내지 말고, 직접 해보자</h2>
+        <p class="lead">상황을 직접 겪어보면 훨씬 오래 기억에 남습니다.</p>
+        <div class="safety">
+          <b>⚠ 오픈채팅 활동 안전수칙</b><br>
+          교사가 직접 방 개설 · 입장코드 설정 · 외부인 차단 · 실시간 모니터링.
+          미성년자 활동이므로 이 준비 없이는 진행하지 않습니다.
+        </div>
+      </section>
+
+      <!-- 8 활동1 재판 (타이머) -->
+      <section class="slide" id="s8" data-section="activity">
+        <span class="eyebrow">활동 1 · 메인</span>
+        <h2>⚖️ 모의재판 + 오픈채팅</h2>
+        <div class="actbox">
+          <h3>사건 예시</h3>
+          <ul>
+            <li>A: 단톡방에 친구 실수를 캡처해 "이거 실화냐 ㅋㅋ" → 친구가 단톡 나감</li>
+            <li>C: 친구 SNS에 익명으로 "관종" 댓글 → 나중에 C인 게 드러남</li>
+          </ul>
+        </div>
+        <div class="actbox">
+          <h3>진행 순서 <span style="font-weight:400; color:var(--gray); font-size:12.5px;">— 버튼 눌러 타이머 시작</span></h3>
+          <ul class="steps">
+            <li><span class="num">1</span><span class="stxt">사건 낭독 → 피고 입장 듣기</span><button class="timerbtn" data-sec="120" data-label="2분">2분</button></li>
+            <li><span class="num">2</span><span class="stxt">검사 주장 → 변호사 변론</span><button class="timerbtn" data-sec="120" data-label="2분">2분</button></li>
+            <li><span class="num">3</span><span class="stxt">배심원 오픈채팅 토론</span><button class="timerbtn" data-sec="300" data-label="5분">5분</button></li>
+            <li><span class="num">4</span><span class="stxt">판결문 함께 작성</span><button class="timerbtn" data-sec="180" data-label="3분">3분</button></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 9 활동2 문제찾기 -->
+      <section class="slide" id="s9" data-section="activity">
+        <span class="eyebrow">활동 2 · 워밍업</span>
+        <h2>🔍 문제점 숨긴 상황극</h2>
+        <p class="lead">진행자가 일부러 '나쁜 예'를 연기. 학생들은 무엇이 잘못됐고 어떻게 고칠지 찾아 적습니다.</p>
+        <div class="actbox">
+          <h3>숨겨둘 문제 (예시 6가지)</h3>
+          <ul>
+            <li>늦은 밤 급하지 않은 전화 / 자기소개 없이 용건만</li>
+            <li>통화 가능 여부 안 물음 / 인사 없이 먼저 끊음</li>
+            <li>단톡 한 줄씩 도배 / 1:1 대화 캡처를 단톡에 공유</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 10 활동3 상황극 -->
+      <section class="slide" id="s10" data-section="activity">
+        <span class="eyebrow">활동 3 · 마무리</span>
+        <h2>🎭 나쁜 예 → 좋은 예 상황극</h2>
+        <p class="lead">조마다 상황 하나로 3분 상황극. 발표 후 카톡 데모로 모범답안 공개.</p>
+        <div class="actbox">
+          <h3>조별 상황 카드</h3>
+          <ul>
+            <li>1조 — 모임에 못 가게 되어 알리기</li>
+            <li>2조 — 교사에게 자료 부탁하기</li>
+            <li>3조 — 친구 카톡에 늦게 답하기</li>
+            <li>4조 — 제안을 정중히 거절하기</li>
+            <li>5조 — 단톡방에 밤늦게 공지하기</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 11 마무리 + 십계명 -->
+      <section class="slide" id="s11" data-section="closing">
+        <div class="big-msg">
+          <div class="emo">🤝</div>
+          <div class="quote">화면 너머에도 사람이 있다</div>
+        </div>
+        <div class="commandments">
+          <p class="lead" style="text-align:center; margin-bottom:6px;">우리 학생회 통신예절 십계명 — 한 줄씩 다 같이 채워요</p>
+          <div id="cLines"></div>
+          <div class="reset-row"><button id="resetC">전부 지우기</button></div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- 목차 오버레이 -->
+    <div class="toc-overlay" id="tocOverlay">
+      <div class="toc-head"><b>목차</b><button class="toc-close" id="tocClose">✕</button></div>
+      <div class="toc-list" id="tocList"></div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="navbtn" id="prev">← 이전</button>
+    <div class="dots" id="dots"></div>
+    <button class="navbtn" id="next">다음 →</button>
+  </div>
+  <div class="hint">← → 방향키 · 스와이프로도 넘길 수 있어요</div>
+
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var idx = 0;
+  var bar = document.getElementById('bar');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('prev');
+  var nextBtn = document.getElementById('next');
+  var dotsWrap = document.getElementById('dots');
+  var stage = document.getElementById('stage');
+  var deck = document.getElementById('deck');
+
+  /* 도트 */
+  slides.forEach(function(_,i){
+    var d = document.createElement('button');
+    d.className = 'dot' + (i===0?' on':'');
+    d.setAttribute('aria-label', (i+1)+'번 슬라이드로 이동');
+    d.onclick = function(){ go(i); };
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+
+  /* 슬라이드 제목 추출 -> 목차 */
+  var tocList = document.getElementById('tocList');
+  slides.forEach(function(s,i){
+    var titleEl = s.querySelector('h1,h2');
+    var title = titleEl ? titleEl.textContent : ('슬라이드 ' + (i+1));
+    var item = document.createElement('button');
+    item.className = 'toc-item';
+    item.innerHTML = '<span class="ti-num">' + String(i+1).padStart(2,'0') + '</span><span class="ti-title">' + title + '</span>';
+    item.onclick = function(){ go(i); closeToc(); };
+    tocList.appendChild(item);
+  });
+
+  function go(n){
+    idx = Math.max(0, Math.min(total-1, n));
+    slides.forEach(function(s,i){
+      s.classList.remove('active','offscreen-left','offscreen-right');
+      if(i===idx) s.classList.add('active');
+      else if(i<idx) s.classList.add('offscreen-left');
+      else s.classList.add('offscreen-right');
+    });
+    dots.forEach(function(d,i){ d.classList.toggle('on', i===idx); });
+    bar.style.width = ((idx+1)/total*100) + '%';
+    counter.textContent = (idx+1) + ' / ' + total;
+    prevBtn.disabled = idx===0;
+    nextBtn.disabled = idx===total-1;
+    stage.dataset.section = slides[idx].dataset.section || 'cover';
+  }
+
+  prevBtn.onclick = function(){ go(idx-1); };
+  nextBtn.onclick = function(){ go(idx+1); };
+  document.addEventListener('keydown', function(e){
+    if(document.activeElement && document.activeElement.isContentEditable) return;
+    if(e.key==='ArrowRight') go(idx+1);
+    if(e.key==='ArrowLeft') go(idx-1);
+    if(e.key==='Escape') closeToc();
+  });
+
+  /* 스와이프 */
+  var x0=null;
+  stage.addEventListener('touchstart', function(e){ x0=e.touches[0].clientX; }, {passive:true});
+  stage.addEventListener('touchend', function(e){
+    if(x0===null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    if(Math.abs(dx)>50){ go(dx<0 ? idx+1 : idx-1); }
+    x0=null;
+  }, {passive:true});
+
+  /* 아젠다 카드 -> 점프 */
+  document.querySelectorAll('.acard[data-jump]').forEach(function(c){
+    c.addEventListener('click', function(){ go(parseInt(c.dataset.jump,10)); });
+  });
+
+  /* 목차 오버레이 */
+  var tocOverlay = document.getElementById('tocOverlay');
+  document.getElementById('tocBtn').onclick = function(){ tocOverlay.classList.add('open'); };
+  document.getElementById('tocClose').onclick = closeToc;
+  function closeToc(){ tocOverlay.classList.remove('open'); }
+
+  /* 전체화면 */
+  var fsBtn = document.getElementById('fsBtn');
+  fsBtn.onclick = function(){
+    if(!document.fullscreenElement){
+      if(deck.requestFullscreen) deck.requestFullscreen();
+    } else {
+      if(document.exitFullscreen) document.exitFullscreen();
+    }
+  };
+  document.addEventListener('fullscreenchange', function(){
+    fsBtn.textContent = document.fullscreenElement ? '⛶ 축소' : '⛶ 전체화면';
+  });
+
+  /* 재판 활동 타이머 */
+  var runningBtn = null, runningTimer = null;
+  document.querySelectorAll('.timerbtn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(btn === runningBtn){
+        stopTimer();
+        return;
+      }
+      stopTimer();
+      var remain = parseInt(btn.dataset.sec,10);
+      runningBtn = btn;
+      btn.classList.remove('done');
+      btn.classList.add('running');
+      updateLabel(remain);
+      runningTimer = setInterval(function(){
+        remain--;
+        if(remain<=0){
+          clearInterval(runningTimer);
+          btn.classList.remove('running');
+          btn.classList.add('done');
+          btn.textContent = '종료!';
+          runningBtn = null; runningTimer = null;
+          return;
+        }
+        updateLabel(remain);
+      }, 1000);
+      function updateLabel(sec){
+        var m = Math.floor(sec/60), s = sec%60;
+        btn.textContent = m + ':' + (s<10?'0':'') + s;
+      }
+    });
+  });
+  function stopTimer(){
+    if(runningTimer) clearInterval(runningTimer);
+    if(runningBtn){
+      runningBtn.classList.remove('running','done');
+      runningBtn.textContent = runningBtn.dataset.label;
+    }
+    runningBtn = null; runningTimer = null;
+  }
+
+  /* 십계명 editable 라인 */
+  var cLines = document.getElementById('cLines');
+  for(var i=1;i<=10;i++){
+    var row = document.createElement('div');
+    row.className = 'cline';
+    row.innerHTML = '<span class="cnum">' + i + '</span><div contenteditable="true" data-ph="여기를 눌러 우리 규칙을 적어보세요"></div>';
+    cLines.appendChild(row);
+  }
+  document.getElementById('resetC').onclick = function(){
+    document.querySelectorAll('.cline [contenteditable]').forEach(function(el){ el.textContent=''; });
+  };
+
+  go(0);
+})();
+</script>
+</body>
+</html>
